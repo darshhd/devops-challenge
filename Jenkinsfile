@@ -13,18 +13,20 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Build & Push Docker Image') {
             steps {
                 dir('app') {
-                    script {
-                        // Try to use minikube docker-env, fallback to normal docker
+                    withCredentials([usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )]) {
                         sh '''
-                            if command -v minikube >/dev/null 2>&1; then
-                                eval $(minikube -p minikube docker-env)
-                            fi
-
+                            echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
                             docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} .
                             docker tag ${DOCKER_IMAGE}:${DOCKER_TAG} ${DOCKER_IMAGE}:latest
+                            docker push ${DOCKER_IMAGE}:${DOCKER_TAG}
+                            docker push ${DOCKER_IMAGE}:latest
                         '''
                     }
                 }
@@ -35,12 +37,35 @@ pipeline {
             steps {
                 sh '''
                     kubectl set image deployment/backend \
-                        backend=${DOCKER_IMAGE}:${DOCKER_TAG} --record || \
-                    kubectl apply -f k8s/
+                        backend=${DOCKER_IMAGE}:${DOCKER_TAG} --record
 
                     kubectl rollout status deployment/backend --timeout=120s
                 '''
             }
+        }
+
+        stage('Verify') {
+            steps {
+                sh '''
+                    echo "=== Pods ==="
+                    kubectl get pods -l app=backend -o wide
+                    echo ""
+                    echo "=== Service ==="
+                    kubectl get svc backend
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Pipeline succeeded!"
+        }
+        failure {
+            echo "Pipeline failed."
+        }
+        always {
+            sh 'docker image prune -f || true'
         }
     }
 }
