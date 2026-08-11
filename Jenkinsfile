@@ -36,7 +36,7 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 sh '''
-                    kubectl set image deployment/${backend} \
+                    kubectl set image deployment/backend \
                         backend=${DOCKER_IMAGE}:${DOCKER_TAG}
 
                     kubectl rollout status deployment/backend --timeout=120s
