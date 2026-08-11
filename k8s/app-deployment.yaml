@@ -39,7 +39,7 @@ spec:
           limits:
             cpu: 200m
             memory: 128Mi
-        # === RELIABILITY IMPROVEMENT ===
+    ###Reliability Improvement####
         readinessProbe:
           httpGet:
             path: /health
