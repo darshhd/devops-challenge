@@ -36,6 +36,7 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 sh '''
+                    kubectl apply -f k8s/
                     kubectl set image deployment/backend \
                         backend=${DOCKER_IMAGE}:${DOCKER_TAG}
 
