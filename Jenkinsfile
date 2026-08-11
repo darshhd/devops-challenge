@@ -40,7 +40,7 @@ pipeline {
                     kubectl set image deployment/backend \
                         backend=${DOCKER_IMAGE}:${DOCKER_TAG}
 
-                    kubectl rollout status deployment/backend --timeout=120s
+                    kubectl rollout status deployment/backend --timeout=300s
                 '''
             }
         }
